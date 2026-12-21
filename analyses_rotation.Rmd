@@ -248,21 +248,22 @@ crossrun <- crossrun_degree_similarity %>%
 combined_df <- bind_rows(list(autolag, crosslag, crossemb)) %>%
   mutate(type = factor(type,
                        levels = c("autolag", "crossemb", "crosslag"),
-                       labels = c("autocorrelation",
-                                  "cross-correlation\n(within-window)",
-                                  "cross-correlation\n(between-window)")))
+                       labels = c("same-orientation",
+                                  "cross-orientation\n(within-window)",
+                                  "cross-orientation\n(between-window)")))
 ```
 
 ```{r}
 combined_df %>%
   filter(diag <= 15) %>%
-  ggplot(aes(x=diag, y=m, color=type, fill=type)) +
+  ggplot(aes(x=diag, y=m, color=type, fill=type, linetype=type)) +
     geom_line() +
     geom_ribbon(aes(ymin=m-se, ymax=m+se), alpha=0.2, linetype=0) +
     scale_color_discrete(palette = "dark2") +
     scale_fill_discrete(palette = "dark2") +
+    scale_linetype_manual(values = c("solid", "dashed", "solid")) +
     scale_x_continuous(n.breaks=6) +
-    labs(x = "lag / window", y = "Pearson's r") +
+    labs(x = "lag", y = "Pearson's r") +
     theme_minimal() +
     theme(panel.grid.minor = element_blank(),
           axis.title = element_text(size=28),
@@ -273,20 +274,20 @@ combined_df %>%
           legend.key.spacing.x = unit(1, "cm"),
           plot.margin = margin(t = 20, r = 20, b = 20, l = 20, unit = "pt"))
 
-# ggsave("figures/manuscript/rot_lag.png", bg="white", width=12, height=8)
+# ggsave("figures/manuscript/rot_lag_REV.png", bg="white", width=12, height=8)
 ```
 
 
 # Heatmaps
 
 ```{r}
-autohm_df <- token_similarity %>%
+autohm_df <- degree_similarity %>%
   group_by(label, window1, window2) %>%
   summarise(cor = mean(cor), .groups ="drop") %>%
   group_by(window1, window2) %>%
   summarise(m = mean(cor), .groups = "drop") %>%
   rbind(data.frame(window1=c(1:25), window2=c(1:25), m=1)) %>%
-  mutate(type = "autocorrelation")
+  mutate(type = "same-orientation")
 
 crosshm_df <- cross_similarity %>%
   group_by(pair, window1, window2) %>%
@@ -294,9 +295,10 @@ crosshm_df <- cross_similarity %>%
   group_by(window1, window2) %>%
   summarise(m = mean(cor), .groups = "drop") %>%
   filter(window2 >= window1)%>%
-  mutate(type = "crosscorrelation")
+  mutate(type = "cross-orientation")
   
 rbind(autohm_df, crosshm_df) %>%
+  mutate(type = factor(type, levels = c("same-orientation", "cross-orientation"))) %>%
   ggplot(aes(x=window1, y=window2, fill=m)) +
     facet_wrap(~type) +
     geom_tile() +
@@ -311,6 +313,6 @@ rbind(autohm_df, crosshm_df) %>%
           legend.text = element_text(size=26),
           plot.margin = margin(t = 20, r = 20, b = 20, l = 20, unit = "pt"))
 
-# ggsave("figures/manuscript/rot_heatmaps.png", bg="white", width=20, height=10)
+# ggsave("figures/manuscript/rot_heatmaps_REV.png", bg="white", width=20, height=10)
 ```
 
